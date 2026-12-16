@@ -442,6 +442,7 @@ body.big .bar{margin-top:28px;height:24px}
   </footer>
 </div>
 
+<script src="../rates.js"></script>
 <script>
 /* 공통 함수. 빌드 때 각 도구 스크립트 맨 앞에 들어간다.
    전역 JT 하나만 만들고, 도구 코드는 JT.xxx로 쓴다. */
@@ -750,6 +751,9 @@ var JT=(function(){
   /* 날짜만 비교한 차이(일). b가 a보다 뒤면 양수 */
   function dayDiff(a,b){return Math.round((noon(b).getTime()-noon(a).getTime())/86400000);}
 
+  /* 공휴일 (rates.js 기준값 표의 공휴일 목록) — 날짜 키 → 이름 */
+  var HOL={};(window.JT_RATES?window.JT_RATES.holidays():[]).forEach(function(l){var m=/^(\d{4})-(\d{2})-(\d{2})\s*(.*)/.exec(l);if(m)HOL[(+m[1])+'-'+(+m[2])+'-'+(+m[3])]=m[4]||'공휴일';});
+
   /* 월 달력. 마크업은 calendar.css의 구조(#calGrid, #calTitle, #calPrev, #calNext, #calToday)를 쓴다.
      o.dots(d) → [{cls:'...'}] 그날 점 목록, o.label(d,n) → 칸 aria-label, o.onPick(key|null, d|null) → 날짜를 눌렀을 때 */
   function calendar(o){
@@ -765,13 +769,13 @@ var JT=(function(){
           var d=new Date(view.y,view.m,day,12),k=dkey(d),dots=o.dots?o.dots(d):[];
           var cell=document.createElement('button');cell.type='button';cell.className='cal-day';
           if(k===tk)cell.classList.add('today');if(k===picked)cell.classList.add('picked');
-          if(d.getDay()===0)cell.classList.add('sun');if(d<noon(today)&&k!==tk)cell.classList.add('past');
+          if(d.getDay()===0||HOL[k])cell.classList.add('sun');if(HOL[k])cell.title=HOL[k];if(d<noon(today)&&k!==tk)cell.classList.add('past');
           var num=document.createElement('span');num.className='cal-num';num.textContent=day;cell.appendChild(num);
           var ds=document.createElement('span');ds.className='cal-dots';
           dots.slice(0,3).forEach(function(x){var dot=document.createElement('i');dot.className='dot '+(x.cls||'');ds.appendChild(dot);});
           if(dots.length>3){var more=document.createElement('b');more.textContent='+'+(dots.length-3);ds.appendChild(more);}
           cell.appendChild(ds);
-          cell.setAttribute('aria-label',o.label?o.label(d,dots.length):dateLabel(d));
+          cell.setAttribute('aria-label',(o.label?o.label(d,dots.length):dateLabel(d))+(HOL[k]?', '+HOL[k]:''));
           cell.addEventListener('click',function(){picked=(picked===k)?null:k;render();if(o.onPick)o.onPick(picked,picked?d:null);});
           grid.appendChild(cell);
         })();
